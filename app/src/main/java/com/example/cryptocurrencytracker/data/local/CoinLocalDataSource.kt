@@ -8,6 +8,7 @@ import com.example.cryptocurrencytracker.data.local.entity.CoinEntity
 import com.example.cryptocurrencytracker.data.local.entity.CoinWithHistoryEntity
 import com.example.cryptocurrencytracker.data.local.entity.FavoriteEntity
 import com.example.cryptocurrencytracker.data.local.entity.PriceHistoryEntity
+import com.example.cryptocurrencytracker.domain.model.AppCurrency
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -17,8 +18,15 @@ class CoinLocalDataSource(
     private val favoriteDao: FavoriteDao,
     private val priceHistoryDao: PriceHistoryDao
 ) {
-    fun observeCoins(query: String): Flow<List<CoinEntity>> =
-        if (query.isBlank()) dao.observeAll() else dao.search(query.toLikePattern())
+    fun observeCoins(query: String, currency: AppCurrency): Flow<List<CoinEntity>> =
+        if (query.isBlank()) {
+            dao.observeAll(currency.name)
+        } else {
+            dao.search(currency.name, query.toLikePattern())
+        }
+
+    fun observeHasCoins(currency: AppCurrency): Flow<Boolean> =
+        dao.observeCount(currency.name).map { count -> count > 0 }
 
     fun observeFavoriteIds(): Flow<Set<String>> =
         favoriteDao.observeIds().map { it.toSet() }
@@ -26,8 +34,12 @@ class CoinLocalDataSource(
     fun observeCoinWithHistory(coinId: String): Flow<CoinWithHistoryEntity?> =
         priceHistoryDao.observeCoinWithHistory(coinId)
 
-    suspend fun replaceAll(coins: List<CoinEntity>) {
+    suspend fun replaceAll(coins: List<CoinEntity>, currency: AppCurrency) {
         db.withTransaction {
+            val cachedCurrency = dao.currentCurrency()
+            if (cachedCurrency != null && cachedCurrency != currency.name) {
+                priceHistoryDao.deleteAll()
+            }
             dao.clear()
             dao.upsertAll(coins)
         }

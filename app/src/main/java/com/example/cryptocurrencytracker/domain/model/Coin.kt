@@ -8,5 +8,6 @@ data class Coin(
     val price: Double,
     val priceChangeDay: Double,
     val marketCapRank: Int,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val currency: AppCurrency = AppCurrency.USD
 )

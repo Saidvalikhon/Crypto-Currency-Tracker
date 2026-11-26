@@ -20,7 +20,8 @@ fun CoinIcon(
     symbol: String,
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
-    @Suppress("UNUSED_PARAMETER") imageUrl: String? = null
+    @Suppress("UNUSED_PARAMETER")
+    imageUrl: String? = null,
 ) {
     Box(
         contentAlignment = Alignment.Center,

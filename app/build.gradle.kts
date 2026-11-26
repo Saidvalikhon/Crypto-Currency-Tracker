@@ -53,7 +53,6 @@ android {
     }
 }
 
-// Схемы Room для проверки миграций
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }

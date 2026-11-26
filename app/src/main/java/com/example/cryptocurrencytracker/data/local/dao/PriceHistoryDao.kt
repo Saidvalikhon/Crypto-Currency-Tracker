@@ -20,4 +20,7 @@ interface PriceHistoryDao {
 
     @Query("DELETE FROM price_history WHERE coin_id = :coinId")
     suspend fun deleteByCoinId(coinId: String)
+
+    @Query("DELETE FROM price_history")
+    suspend fun deleteAll()
 }

@@ -9,6 +9,7 @@ import com.example.cryptocurrencytracker.data.mapper.toDomain
 import com.example.cryptocurrencytracker.data.mapper.toEntity
 import com.example.cryptocurrencytracker.data.mapper.toHistoryEntities
 import com.example.cryptocurrencytracker.data.remote.CoinRemoteDataSource
+import com.example.cryptocurrencytracker.domain.model.AppCurrency
 import com.example.cryptocurrencytracker.domain.model.Coin
 import com.example.cryptocurrencytracker.domain.model.CoinDetails
 import com.example.cryptocurrencytracker.domain.model.CoinWithHistory
@@ -23,9 +24,13 @@ class CoinRepositoryImpl(
     private val local: CoinLocalDataSource
 ) : CoinRepository {
 
-    override fun observeCoins(query: String): Flow<List<Coin>> =
-        local.observeCoins(query)
+    override fun observeCoins(query: String, currency: AppCurrency): Flow<List<Coin>> =
+        local.observeCoins(query, currency)
             .map { entities -> entities.map { it.toCoin() } }
+            .catch { e -> throw e.toAppError() }
+
+    override fun observeHasCoins(currency: AppCurrency): Flow<Boolean> =
+        local.observeHasCoins(currency)
             .catch { e -> throw e.toAppError() }
 
     override fun observeFavoriteIds(): Flow<Set<String>> =
@@ -37,11 +42,15 @@ class CoinRepositoryImpl(
             .map { entity -> entity?.toCoinWithHistory() }
             .catch { e -> throw e.toAppError() }
 
-    override suspend fun refresh() {
+    override suspend fun refresh(currency: AppCurrency) {
         try {
-            val coins = remote.getMarkets().toDomain()
+            val coins = remote.getMarkets(currency).toDomain()
             if (coins.isEmpty()) return
-            local.replaceAll(coins.map { it.toEntity() })
+            val now = System.currentTimeMillis()
+            local.replaceAll(
+                coins = coins.map { it.toEntity(lastUpdated = now, currency = currency) },
+                currency = currency
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -59,9 +68,9 @@ class CoinRepositoryImpl(
         }
     }
 
-    override suspend fun refreshHistory(coinId: String) {
+    override suspend fun refreshHistory(coinId: String, currency: AppCurrency) {
         try {
-            val points = remote.getMarketChart(coinId).toHistoryEntities(coinId)
+            val points = remote.getMarketChart(coinId, currency).toHistoryEntities(coinId)
             if (points.isEmpty()) return
             local.replaceHistory(coinId, points)
         } catch (e: CancellationException) {
@@ -71,9 +80,9 @@ class CoinRepositoryImpl(
         }
     }
 
-    override suspend fun fetchDetails(coinId: String): CoinDetails {
+    override suspend fun fetchDetails(coinId: String, currency: AppCurrency): CoinDetails {
         try {
-            return remote.getCoinDetails(coinId).toCoinDetails()
+            return remote.getCoinDetails(coinId).toCoinDetails(currency)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

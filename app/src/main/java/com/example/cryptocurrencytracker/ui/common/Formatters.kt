@@ -1,13 +1,22 @@
 package com.example.cryptocurrencytracker.ui.common
 
+import com.example.cryptocurrencytracker.domain.model.AppCurrency
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.round
 
-private const val CURRENCY_SYMBOL = "$"
+fun AppCurrency.symbol(): String = when (this) {
+    AppCurrency.USD -> "$"
+    AppCurrency.EUR -> "€"
+    AppCurrency.RUB -> "₽"
+}
 
-fun formatPrice(price: Double, locale: Locale = Locale.getDefault()): String {
+fun formatPrice(
+    price: Double,
+    currency: AppCurrency = AppCurrency.USD,
+    locale: Locale = Locale.getDefault()
+): String {
     val fractionDigits = when {
         abs(price) >= 1000 -> 0
         abs(price) >= 1 -> 2
@@ -17,7 +26,7 @@ fun formatPrice(price: Double, locale: Locale = Locale.getDefault()): String {
         minimumFractionDigits = fractionDigits
         maximumFractionDigits = fractionDigits
     }
-    return CURRENCY_SYMBOL + format.format(price)
+    return currency.symbol() + format.format(price)
 }
 
 fun formatPercent(

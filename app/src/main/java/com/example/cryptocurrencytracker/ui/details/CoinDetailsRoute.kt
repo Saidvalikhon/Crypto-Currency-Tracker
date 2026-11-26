@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.cryptocurrencytracker.R
 import com.example.cryptocurrencytracker.ui.common.toMessage
+import kotlinx.coroutines.launch
 
 @Composable
 fun CoinDetailsRoute(
@@ -30,13 +31,15 @@ fun CoinDetailsRoute(
             viewModel.events.collect { event ->
                 when (event) {
                     is CoinDetailsEvent.ShowError -> {
-                        val result = snackbarHostState.showSnackbar(
-                            message = event.error.toMessage(context),
-                            actionLabel = context.getString(R.string.action_retry),
-                            duration = SnackbarDuration.Short
-                        )
-                        if (result == SnackbarResult.ActionPerformed) {
-                            viewModel.load()
+                        launch {
+                            val result = snackbarHostState.showSnackbar(
+                                message = event.error.toMessage(context),
+                                actionLabel = context.getString(R.string.action_retry),
+                                duration = SnackbarDuration.Short
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                viewModel.load()
+                            }
                         }
                     }
                 }

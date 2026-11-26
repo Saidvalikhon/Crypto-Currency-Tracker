@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,6 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -19,6 +24,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,6 +47,7 @@ fun CoinListScreen(
     onCoinClick: (String) -> Unit,
     onQueryChange: (String) -> Unit,
     onFavoriteClick: (coinId: String, isFavorite: Boolean) -> Unit,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -53,11 +60,21 @@ fun CoinListScreen(
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 16.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.coin_list_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.coin_list_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.settings_open),
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 SearchField(
                     query = state.query,
@@ -69,19 +86,21 @@ fun CoinListScreen(
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             when {
-                state.error != null && state.coins.isEmpty() -> ErrorContent(
+                state.error != null && !state.hasAnyData -> ErrorContent(
                     message = state.error.toMessage(),
                     onRetry = onRetry
                 )
 
-                // спиннер только для первой загрузки, не для поиска
-                state.isLoading && state.coins.isEmpty() && state.query.isBlank() ->
+                (state.isLoading || !state.hasLoadedOnce) && !state.hasAnyData ->
                     LoadingContent()
 
                 state.coins.isEmpty() -> EmptyContent(
                     message = stringResource(
-                        if (state.query.isBlank()) R.string.coin_list_empty
-                        else R.string.coin_list_search_empty
+                        when {
+                            state.query.isNotBlank() -> R.string.coin_list_search_empty
+                            state.favoritesOnly -> R.string.coin_list_favorites_empty
+                            else -> R.string.coin_list_empty
+                        }
                     )
                 )
 
@@ -93,7 +112,6 @@ fun CoinListScreen(
                         CoinCard(
                             coin = coin,
                             onClick = { onCoinClick(coin.id) },
-                            // передаём желаемое значение, а не «переключить»
                             onFavoriteClick = { onFavoriteClick(coin.id, !coin.isFavorite) }
                         )
                     }
@@ -120,7 +138,8 @@ private fun CoinListLoadingPreview() {
             onRetry = {},
             onCoinClick = {},
             onQueryChange = {},
-            onFavoriteClick = { _, _ -> }
+            onFavoriteClick = { _, _ -> },
+            onSettingsClick = {}
         )
     }
 }
@@ -134,7 +153,8 @@ private fun CoinListSuccessPreview() {
             onRetry = {},
             onCoinClick = {},
             onQueryChange = {},
-            onFavoriteClick = { _, _ -> }
+            onFavoriteClick = { _, _ -> },
+            onSettingsClick = {}
         )
     }
 }
@@ -144,11 +164,17 @@ private fun CoinListSuccessPreview() {
 private fun CoinListSuccessDarkPreview() {
     CryptocurrencyTrackerTheme {
         CoinListScreen(
-            state = CoinListUiState(isLoading = false, coins = previewCoins),
+            state = CoinListUiState(
+                isLoading = false,
+                coins = previewCoins,
+                hasLoadedOnce = true,
+                hasAnyData = true
+            ),
             onRetry = {},
             onCoinClick = {},
             onQueryChange = {},
-            onFavoriteClick = { _, _ -> }
+            onFavoriteClick = { _, _ -> },
+            onSettingsClick = {}
         )
     }
 }
@@ -158,11 +184,17 @@ private fun CoinListSuccessDarkPreview() {
 private fun CoinListSearchEmptyPreview() {
     CryptocurrencyTrackerTheme {
         CoinListScreen(
-            state = CoinListUiState(isLoading = false, query = "zzz"),
+            state = CoinListUiState(
+                isLoading = false,
+                query = "zzz",
+                hasLoadedOnce = true,
+                hasAnyData = true
+            ),
             onRetry = {},
             onCoinClick = {},
             onQueryChange = {},
-            onFavoriteClick = { _, _ -> }
+            onFavoriteClick = { _, _ -> },
+            onSettingsClick = {}
         )
     }
 }
@@ -172,11 +204,36 @@ private fun CoinListSearchEmptyPreview() {
 private fun CoinListErrorPreview() {
     CryptocurrencyTrackerTheme {
         CoinListScreen(
-            state = CoinListUiState(isLoading = false, error = AppError.Network()),
+            state = CoinListUiState(
+                isLoading = false,
+                error = AppError.Network(),
+                hasLoadedOnce = true
+            ),
             onRetry = {},
             onCoinClick = {},
             onQueryChange = {},
-            onFavoriteClick = { _, _ -> }
+            onFavoriteClick = { _, _ -> },
+            onSettingsClick = {}
+        )
+    }
+}
+
+@Preview(name = "Избранное пусто", showBackground = true)
+@Composable
+private fun CoinListFavoritesEmptyPreview() {
+    CryptocurrencyTrackerTheme {
+        CoinListScreen(
+            state = CoinListUiState(
+                isLoading = false,
+                favoritesOnly = true,
+                hasLoadedOnce = true,
+                hasAnyData = true
+            ),
+            onRetry = {},
+            onCoinClick = {},
+            onQueryChange = {},
+            onFavoriteClick = { _, _ -> },
+            onSettingsClick = {}
         )
     }
 }

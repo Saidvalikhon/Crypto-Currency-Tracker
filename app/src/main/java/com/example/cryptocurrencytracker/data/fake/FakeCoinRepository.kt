@@ -1,5 +1,6 @@
 package com.example.cryptocurrencytracker.data.fake
 
+import com.example.cryptocurrencytracker.domain.model.AppCurrency
 import com.example.cryptocurrencytracker.domain.model.AppError
 import com.example.cryptocurrencytracker.domain.model.Coin
 import com.example.cryptocurrencytracker.domain.model.CoinDetails
@@ -29,17 +30,21 @@ class FakeCoinRepository(
     private val favoriteIds = MutableStateFlow<Set<String>>(emptySet())
     private var callCount = 0
 
-    override fun observeCoins(query: String): Flow<List<Coin>> =
+    override fun observeCoins(query: String, currency: AppCurrency): Flow<List<Coin>> =
         coins.map { list ->
+            val inCurrency = list.filter { it.currency == currency }
             if (query.isBlank()) {
-                list
+                inCurrency
             } else {
-                list.filter {
+                inCurrency.filter {
                     it.name.contains(query, ignoreCase = true) ||
                             it.symbol.contains(query, ignoreCase = true)
                 }
             }
         }
+
+    override fun observeHasCoins(currency: AppCurrency): Flow<Boolean> =
+        coins.map { list -> list.any { it.currency == currency } }
 
     override fun observeFavoriteIds(): Flow<Set<String>> = favoriteIds
 
@@ -49,7 +54,7 @@ class FakeCoinRepository(
                 ?.let { CoinWithHistory(coin = it, history = sampleHistory) }
         }
 
-    override suspend fun refresh() {
+    override suspend fun refresh(currency: AppCurrency) {
         delay(delayMillis)
         callCount++
 
@@ -61,18 +66,18 @@ class FakeCoinRepository(
             FakeMode.ALTERNATING -> if (callCount % 2 == 0) throw AppError.Network()
         }
 
-        coins.value = sampleCoins
+        coins.value = sampleCoins.map { it.copy(currency = currency) }
     }
 
     override suspend fun setFavorite(coinId: String, isFavorite: Boolean) {
         favoriteIds.update { if (isFavorite) it + coinId else it - coinId }
     }
 
-    override suspend fun refreshHistory(coinId: String) {
+    override suspend fun refreshHistory(coinId: String, currency: AppCurrency) {
         delay(delayMillis)
     }
 
-    override suspend fun fetchDetails(coinId: String): CoinDetails {
+    override suspend fun fetchDetails(coinId: String, currency: AppCurrency): CoinDetails {
         delay(delayMillis)
         return CoinDetails(
             id = coinId,
@@ -80,7 +85,8 @@ class FakeCoinRepository(
             marketCap = 1_330_000_000_000.0,
             volume24h = 28_000_000_000.0,
             high24h = 68_100.0,
-            low24h = 66_050.0
+            low24h = 66_050.0,
+            currency = currency
         )
     }
 

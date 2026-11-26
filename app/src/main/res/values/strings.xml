@@ -29,5 +29,22 @@
     <string name="details_back">Назад</string>
     <string name="details_chart_empty">Нет данных для графика</string>
     <string name="details_not_found">Монета не найдена</string>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_open">Открыть настройки</string>
+    <string name="settings_placeholder">Здесь появятся настройки</string>
+    <string name="action_back">Назад</string>
+    <string name="settings_currency">Валюта</string>
+    <string name="settings_refresh">Автообновление</string>
+    <string name="settings_sort">Сортировка</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_favorites_only">Показывать только избранное</string>
+    <string name="settings_interval_format">%d с</string>
+    <string name="sort_market_cap">По капитализации</string>
+    <string name="sort_price">По цене</string>
+    <string name="sort_name">По названию</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_system">Системная</string>
+    <string name="coin_list_favorites_empty">В избранном пока ничего нет</string>
     <string name="value_none">—</string>
 </resources>

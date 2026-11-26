@@ -65,7 +65,6 @@ private val DarkColorScheme = darkColorScheme(
 @Composable
 fun CryptocurrencyTrackerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // По умолчанию выключено, чтобы сохранить фирменные цвета из макета
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -86,7 +85,6 @@ fun CryptocurrencyTrackerTheme(
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = colorScheme.background.toArgb()
-            // true = тёмные иконки (для светлой темы)
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }

@@ -17,5 +17,7 @@ data class CoinEntity(
     val priceChangeDay: Double,
     @ColumnInfo(name = "market_cap_rank")
     val marketCapRank: Int,
-
+    @ColumnInfo(name = "last_updated", defaultValue = "0")
+    val lastUpdated: Long = 0L,
+    val currency: String = "USD"
 )

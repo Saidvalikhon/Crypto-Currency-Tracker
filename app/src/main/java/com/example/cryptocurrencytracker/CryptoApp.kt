@@ -1,8 +1,12 @@
 package com.example.cryptocurrencytracker
 
 import android.app.Application
+import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 
+@HiltAndroidApp
 class CryptoApp : Application() {
 
-    val container: AppContainer by lazy { AppContainer(this) }
+    @Inject
+    lateinit var container: AppContainer
 }

@@ -1,16 +1,16 @@
 package com.example.cryptocurrencytracker.ui.details
 
-import android.util.Log
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.cryptocurrencytracker.domain.model.AppCurrency
 import com.example.cryptocurrencytracker.domain.model.AppError
-import com.example.cryptocurrencytracker.domain.model.CoinDetails
 import com.example.cryptocurrencytracker.domain.repository.CoinRepository
+import com.example.cryptocurrencytracker.domain.repository.SettingsRepository
+import com.example.cryptocurrencytracker.ui.navigation.Routes
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -24,15 +24,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 
-
-private const val USE_SUPERVISOR_SCOPE = true
-
-private const val DEBUG_EXPERIMENT = false
-
 class CoinDetailsViewModel(
-    private val coinId: String,
-    private val repository: CoinRepository
+    savedStateHandle: SavedStateHandle,
+    private val repository: CoinRepository,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
+
+    private val coinId: String = checkNotNull(savedStateHandle.get<String>(Routes.ARG_COIN_ID)) {
+        "Аргумент ${Routes.ARG_COIN_ID} не передан в маршрут"
+    }
 
     private val _uiState = MutableStateFlow(CoinDetailsUiState())
     val uiState: StateFlow<CoinDetailsUiState> = _uiState.asStateFlow()
@@ -101,72 +101,44 @@ class CoinDetailsViewModel(
         loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
-                if (USE_SUPERVISOR_SCOPE) loadIndependent() else loadRequired()
+                // Валюта берётся из настроек в момент загрузки
+                val currency = settingsRepository.settings.first().currency
+                loadIndependent(currency)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: AppError) {
-                reportLoadError(e)
             } catch (e: Exception) {
-                reportLoadError(AppError.Unknown(e))
+                reportLoadError(e.asAppError())
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
         }
     }
 
-    private suspend fun loadRequired() = coroutineScope {
-        val detailsDeferred = async { fetchDetailsStep() }
-        val historyDeferred = async { refreshHistoryStep() }
+    private suspend fun loadIndependent(currency: AppCurrency) {
+        supervisorScope {
+            val detailsDeferred = async { repository.fetchDetails(coinId, currency) }
+            val historyDeferred = async { repository.refreshHistory(coinId, currency) }
 
-        val details = detailsDeferred.await()
-        historyDeferred.await()
+            var firstError: AppError? = null
 
-        _uiState.update { it.copy(details = details) }
-    }
+            try {
+                val details = detailsDeferred.await()
+                _uiState.update { it.copy(details = details) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                firstError = e.asAppError()
+            }
 
-    private suspend fun loadIndependent() = supervisorScope {
-        val detailsDeferred = async { fetchDetailsStep() }
-        val historyDeferred = async { refreshHistoryStep() }
+            try {
+                historyDeferred.await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (firstError == null) firstError = e.asAppError()
+            }
 
-        var firstError: AppError? = null
-
-        try {
-            val details = detailsDeferred.await()
-            _uiState.update { it.copy(details = details) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            firstError = e.asAppError()
-        }
-
-        try {
-            historyDeferred.await()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (firstError == null) firstError = e.asAppError()
-        }
-
-        firstError?.let { throw it }
-    }
-
-    private suspend fun fetchDetailsStep(): CoinDetails {
-        if (DEBUG_EXPERIMENT) {
-            delay(100)
-            Log.d("Day14", "details: падаю искусственно")
-            throw AppError.Network()
-        }
-        return repository.fetchDetails(coinId)
-    }
-
-    private suspend fun refreshHistoryStep() {
-        try {
-            if (DEBUG_EXPERIMENT) delay(1500)
-            repository.refreshHistory(coinId)
-            Log.d("Day14", "history: завершилась")
-        } catch (e: CancellationException) {
-            Log.d("Day14", "history: ОТМЕНЕНА")
-            throw e
+            firstError?.let { throw it }
         }
     }
 

@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material.icons.filled.ArrowBack
+import com.example.cryptocurrencytracker.ui.components.BackTopBar
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,10 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.cryptocurrencytracker.R
+import com.example.cryptocurrencytracker.domain.model.AppCurrency
 import com.example.cryptocurrencytracker.domain.model.AppError
 import com.example.cryptocurrencytracker.domain.model.Coin
 import com.example.cryptocurrencytracker.domain.model.CoinDetails
@@ -77,13 +76,25 @@ fun CoinDetailsScreen(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            DetailsTopBar(
+            BackTopBar(
                 title = coin?.name.orEmpty(),
-                isFavorite = coin?.isFavorite == true,
-                favoriteEnabled = coin != null,
-                onBack = onBack,
-                onFavoriteClick = onFavoriteClick
-            )
+                onBack = onBack
+            ) {
+                IconButton(onClick = onFavoriteClick, enabled = coin != null) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = stringResource(
+                            if (coin?.isFavorite == true) R.string.favorite_remove
+                            else R.string.favorite_add
+                        ),
+                        tint = if (coin?.isFavorite == true) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outline
+                        }
+                    )
+                }
+            }
         },
         bottomBar = {
             Box(
@@ -127,54 +138,6 @@ fun CoinDetailsScreen(
         }
     }
 }
-
-@Composable
-private fun DetailsTopBar(
-    title: String,
-    isFavorite: Boolean,
-    favoriteEnabled: Boolean,
-    onBack: () -> Unit,
-    onFavoriteClick: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = 4.dp, vertical = 8.dp)
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                imageVector = Icons.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.details_back),
-                tint = MaterialTheme.colorScheme.onBackground
-            )
-        }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(onClick = onFavoriteClick, enabled = favoriteEnabled) {
-            Icon(
-                imageVector = Icons.Filled.Star,
-                contentDescription = stringResource(
-                    if (isFavorite) R.string.favorite_remove else R.string.favorite_add
-                ),
-                tint = if (isFavorite) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outline
-                }
-            )
-        }
-    }
-}
-
 @Composable
 private fun DetailsContent(
     state: CoinDetailsUiState,
@@ -208,7 +171,7 @@ private fun DetailsContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = formatPrice(coin.price),
+            text = formatPrice(coin.price, coin.currency),
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
@@ -230,7 +193,7 @@ private fun DetailsContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        StatsBlock(details = state.details)
+        StatsBlock(details = state.details, currency = coin.currency)
 
         Spacer(modifier = Modifier.height(16.dp))
     }
@@ -292,28 +255,29 @@ private fun ChartCard(
 }
 
 @Composable
-private fun StatsBlock(details: CoinDetails?) {
+private fun StatsBlock(details: CoinDetails?, currency: AppCurrency) {
     val none = stringResource(R.string.value_none)
+    val shown = details?.currency ?: currency
 
     Column(modifier = Modifier.fillMaxWidth()) {
         StatRow(
             label = stringResource(R.string.details_cap),
-            value = details?.marketCap?.let { formatCompactPrice(it) } ?: none
+            value = details?.marketCap?.let { formatCompactPrice(it, shown) } ?: none
         )
         StatDivider()
         StatRow(
             label = stringResource(R.string.details_volume),
-            value = details?.volume24h?.let { formatCompactPrice(it) } ?: none
+            value = details?.volume24h?.let { formatCompactPrice(it, shown) } ?: none
         )
         StatDivider()
         StatRow(
             label = stringResource(R.string.details_high),
-            value = details?.high24h?.let { formatPrice(it) } ?: none
+            value = details?.high24h?.let { formatPrice(it, shown) } ?: none
         )
         StatDivider()
         StatRow(
             label = stringResource(R.string.details_low),
-            value = details?.low24h?.let { formatPrice(it) } ?: none
+            value = details?.low24h?.let { formatPrice(it, shown) } ?: none
         )
     }
 }

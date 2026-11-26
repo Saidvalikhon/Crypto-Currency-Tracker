@@ -76,7 +76,7 @@ fun CoinCard(
 
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = formatPrice(coin.price),
+                text = formatPrice(coin.price, coin.currency),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
@@ -106,7 +106,7 @@ fun CoinCard(
 private fun CoinCardUpPreview() {
     CryptocurrencyTrackerTheme {
         CoinCard(
-            coin = Coin("bitcoin", "Bitcoin", "btc", "", 67420.0, 1.8, 1),
+            coin = Coin("bitcoin", "Bitcoin", "btc", "", 67420.0, -1.8, 1),
             onClick = {},
             onFavoriteClick = {}
         )
@@ -118,19 +118,19 @@ private fun CoinCardUpPreview() {
 private fun CoinCardFavoritePreview() {
     CryptocurrencyTrackerTheme {
         CoinCard(
-            coin = Coin("bitcoin", "Bitcoin", "btc", "", 67420.0, 1.8, 1, isFavorite = true),
+            coin = Coin("bitcoin", "Bitcoin", "btc", "", 67420.0, -1.8, 1, isFavorite = true),
             onClick = {},
             onFavoriteClick = {}
         )
     }
 }
 
-@Preview(name = "Падение, длинное имя")
+@Preview(name = "Падение")
 @Composable
 private fun CoinCardDownPreview() {
     CryptocurrencyTrackerTheme {
         CoinCard(
-            coin = Coin("long", "Very Long Coin Name Protocol Token", "vlcnp", "", 0.52, -3.1, 120),
+            coin = Coin("fart", "Fartcoin", "frt", "", 0.079, 3.4, 55),
             onClick = {},
             onFavoriteClick = {}
         )

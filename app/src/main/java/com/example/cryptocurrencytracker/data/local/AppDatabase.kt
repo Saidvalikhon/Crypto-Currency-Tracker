@@ -11,7 +11,7 @@ import com.example.cryptocurrencytracker.data.local.entity.PriceHistoryEntity
 
 @Database(
     entities = [CoinEntity::class, FavoriteEntity::class, PriceHistoryEntity::class],
-    version = 1,
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
